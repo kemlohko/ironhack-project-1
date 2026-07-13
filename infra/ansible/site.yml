@@ -1,0 +1,50 @@
+---
+- name: Configure bastion — vote/result containers
+  hosts: bastion
+  become: true    
+  tasks:
+    - name: Install Docker
+      include_role:
+        name: docker
+    
+    - name: Wait for PostgreSQL
+      ansible.builtin.wait_for:
+        host: "{{ postgres_host }}"
+        port: "{{ postgres_port }}"
+        timeout: 120
+
+    - name: Run vote container
+      community.docker.docker_container:
+        name: vote
+        image: "{{ vote_image }}"
+        state: started
+        restart_policy: always
+        published_ports:
+          - "{{ vote_port }}: {{ http_port }}"
+        env:
+          REDIS_HOST: "{{ redis_host }}"
+          REDIS_PORT: "{{ redis_port }}"
+
+    - name: Run result container
+      community.docker.docker_container:
+        name: result
+        image: "{{ result_image }}"
+        state: started
+        restart_policy: always
+        published_ports:
+          - "{{ result_port }}: {{ http_port }}"
+        env:
+          PG_HOST: "{{ postgres_host }}"
+          PG_PORT: "{{ postgres_port }}"
+
+- name: Configure app servers
+  hosts: app_servers
+  become: true
+  roles:
+    - server
+
+- name: Configure database
+  hosts: databases
+  become: true
+  roles:
+    - database
