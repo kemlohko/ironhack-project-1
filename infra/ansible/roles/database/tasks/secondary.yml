@@ -1,0 +1,18 @@
+---
+- name: Wipe existing data directory
+  file: { path: "{{ postgres_data_dir }}", state: absent }
+
+- name: Recreate empty data directory
+  file: { path: "{{ postgres_data_dir }}", state: directory, owner: postgres, group: postgres, mode: "0700" }
+
+- name: Clone from primary via pg_basebackup
+  become_user: postgres
+  command: >
+    pg_basebackup -h {{ hostvars['db_1a']['ansible_host'] }}
+    -D {{ postgres_data_dir }} -U {{ replication_user }}
+    -P -R -X stream -C -S {{ replication_slot_name }}
+  environment:
+    PGPASSWORD: "{{ replication_password }}"
+
+- name: Start postgres on secondary
+  service: { name: postgresql, state: started }

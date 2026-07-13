@@ -1,0 +1,7 @@
+postgres_image: "postgres:15-alpine"
+replication_user: replicator
+replication_slot_name: secondary_slot
+db_name: postgres
+postgres_data_dir: /data/postgres
+# postgres_data_dir: /var/lib/postgresql/{{ postgres_version }}/main
+# postgres_conf_dir: /etc/postgresql/{{ postgres_version }}/main

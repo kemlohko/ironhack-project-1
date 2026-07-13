@@ -1,0 +1,30 @@
+---
+- name: Listen on all interfaces
+  lineinfile: { path: "{{ postgres_conf_dir }}/postgresql.conf", regexp: '^#?listen_addresses', line: "listen_addresses = '*'" }
+
+- name: Allow replication from the secondary
+  lineinfile: { path: "{{ postgres_conf_dir }}/pg_hba.conf", line: "host replication {{ replication_user }} {{ hostvars['db_1b']['ansible_host'] }}/32 md5" }
+
+- name: Restart to apply config
+  service: { name: postgresql, state: restarted }
+
+- name: Create replication role
+  become_user: postgres
+  community.postgresql.postgresql_user: { name: "{{ replication_user }}", password: "{{ replication_password }}", role_attr_flags: REPLICATION,LOGIN }
+
+- name: Create physical replication slot
+  become_user: postgres
+  community.postgresql.postgresql_query:
+    db: postgres
+    query: "SELECT pg_create_physical_replication_slot('{{ replication_slot_name }}') WHERE NOT EXISTS (SELECT 1 FROM pg_replication_slots WHERE slot_name = '{{ replication_slot_name }}')"
+
+- name: Create application database
+  become_user: postgres
+  community.postgresql.postgresql_db: { name: "{{ app_db_name }}" }
+
+- name: Create application db user
+  become_user: postgres
+  community.postgresql.postgresql_user: { name: "{{ postgres_username }}", password: "{{ postgres_password }}", db: "{{ app_db_name }}", priv: ALL }
+
+- name: Allow app user to connect from within the VPC
+  lineinfile: { path: "{{ postgres_conf_dir }}/pg_hba.conf", line: "host {{ app_db_name }} {{ postgres_username }} 10.1.0.0/16 md5" }
