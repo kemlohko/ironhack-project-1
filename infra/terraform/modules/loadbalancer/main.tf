@@ -52,6 +52,15 @@ resource "aws_lb_target_group" "result_tg" {
     vpc_id = var.vpc_id
     load_balancing_algorithm_type = var.load_balancing_algorithm
 
+    # The result app uses Socket.IO behind the load balancer
+    # This makes the alb set its won cookie pinning a given browser
+    # to the same backend instance for the cookie's lifetime
+    stickiness {
+      type = "lb_cookie"
+      cookie_duration = 60
+      enabled = true
+    }
+
     health_check {
       path = var.health_check_path
       protocol = var.target_group_protocol
