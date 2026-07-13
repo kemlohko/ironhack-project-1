@@ -1,0 +1,50 @@
+---
+- name: Install Docker
+  include_role:
+    name: docker
+
+- name: Create shared docker network
+  community.docker.docker_network:
+    name: app_net
+    state: present
+
+- name: Run Redis container
+  community.docker.docker_container:
+    name: redis
+    image: redis:alpine
+    state: started
+    restart_policy: always
+    published_ports:
+      - "{{ redis_port }}: {{ redis_port }}"
+    networks:
+      - name: app_net
+
+- name: Wait for Redis
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: "{{ redis_port }}"
+    timeout: 60
+
+- name: Wait for PostgreSQL
+  ansible.builtin.wait_for:
+    host: "{{ postgres_host }}"
+    port: "{{ postgres_port }}"
+    timeout: 120
+
+- name: Run worker container
+  community.docker.docker_container:
+    name: worker
+    image: "{{ worker_image }}"
+    state: started
+    restart_policy: always
+    networks:
+      - name: app_net
+    env:
+      REDIS_HOST: redis
+      REDIS_PORT: "{{ redis_port }}"
+      DB_HOST: "{{ postgres_host }}"
+      DB_PORT: "{{ postgres_port }}"
+    # Default values defined in the image already
+    # DB_USERNAME: "{{ postgres_username }}" 
+    # DB_PASSWORD: "{{ postgres_password }}"
+    # DB_NAME: "{{postgress_name}}"
