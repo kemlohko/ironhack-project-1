@@ -41,9 +41,9 @@
       - name: app_net
     env:
       REDIS_HOST: redis
-      REDIS_PORT: "{{ redis_port }}"
+      REDIS_PORT: "{{ redis_port | string }}"
       DB_HOST: "{{ postgres_host }}"
-      DB_PORT: "{{ postgres_port }}"
+      DB_PORT: "{{ postgres_port | string }}"
     # Default values defined in the image already
     # DB_USERNAME: "{{ postgres_username }}" 
     # DB_PASSWORD: "{{ postgres_password }}"

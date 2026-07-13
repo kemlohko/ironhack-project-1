@@ -1,4 +1,16 @@
 ---
+- name: Configure database
+  hosts: databases
+  become: true
+  roles:
+    - database
+
+- name: Configure app servers
+  hosts: app_servers
+  become: true
+  roles:
+    - server
+
 - name: Configure bastion — vote/result containers
   hosts: bastion
   become: true    
@@ -23,7 +35,7 @@
           - "{{ vote_port }}: {{ http_port }}"
         env:
           REDIS_HOST: "{{ redis_host }}"
-          REDIS_PORT: "{{ redis_port }}"
+          REDIS_PORT: "{{ redis_port | string }}"
 
     - name: Run result container
       community.docker.docker_container:
@@ -35,16 +47,5 @@
           - "{{ result_port }}: {{ http_port }}"
         env:
           PG_HOST: "{{ postgres_host }}"
-          PG_PORT: "{{ postgres_port }}"
+          PG_PORT: "{{ postgres_port | string }}"
 
-- name: Configure app servers
-  hosts: app_servers
-  become: true
-  roles:
-    - server
-
-- name: Configure database
-  hosts: databases
-  become: true
-  roles:
-    - database
