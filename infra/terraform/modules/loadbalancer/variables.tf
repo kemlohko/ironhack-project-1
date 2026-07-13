@@ -105,4 +105,8 @@ variable "alb_sg_id" {
   type = string
 }
 
+variable "hosted_zone" {
+  type = string
+}
+
 

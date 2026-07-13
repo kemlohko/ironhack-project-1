@@ -70,3 +70,14 @@ variable "result_port" {
   type        = number
   default     = 8081
 }
+
+variable "hosted_zone_id" {
+  type        = string
+  default     = "Z042372728MB5VI4H04IG" # aws route53 list-hosted-zones-by-name --dns-name ironlabs.online. --query 'HostedZones[0].Id' --output text
+  description = "Route 53 hosted zone ID for ironlabs.online"
+}
+
+variable "hosted_zone" {
+  type    = string
+  default = "ironlabs.online"
+}

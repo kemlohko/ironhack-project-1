@@ -117,7 +117,7 @@ resource "aws_lb_listener_rule" "vote" {
 
   condition {
     host_header {
-      values = [ "vote.alex.ironlabs.online" ]
+      values = [ "vote.${var.name}.${var.hosted_zone}" ]
     }
   }
 }
@@ -133,7 +133,7 @@ resource "aws_lb_listener_rule" "result" {
 
   condition {
     host_header {
-      values = [ "result.alex.ironlabs.online" ]
+      values = [ "result.${var.name}.${var.hosted_zone}" ]
     }
   }
 }

@@ -98,6 +98,7 @@ module "alb_web" {
   vote_port   = var.vote_port
   result_port = var.result_port
   name        = var.name
+  hosted_zone = var.hosted_zone
   public_instances_ids = {
     (var.availability_zone_1a) = module.instances_1a.web_public_id
     (var.availability_zone_1b) = module.instances_1b.web_public_id
@@ -107,6 +108,20 @@ module "alb_web" {
     module.subnets_us-east-1b.public_subnet_id
   ]
 
+}
+
+
+# -------------------------------------------------------------------
+# Application Load Balancer
+# -------------------------------------------------------------------
+
+module "dns" {
+  source = "./modules/dns"
+  name = var.name
+  hosted_zone_id = var.hosted_zone_id
+  hosted_zone = var.hosted_zone
+  alb_dns_name = module.alb_web.alb_dns_name
+  
 }
 
 # ---------------------------------------------------------------------------
@@ -124,9 +139,10 @@ resource "aws_key_pair" "my_key" {
   public_key = tls_private_key.ed25519.public_key_openssh
 }
 
+# NOTE: Add the private key to the SSH Agent for proxy jump
 resource "local_file" "private_key" {
   content         = tls_private_key.ed25519.private_key_openssh
-  filename        = "${path.module}/${var.name}-ssh-key.pem"
+  filename        = pathexpand("~/.ssh/${var.name}-ssh-key.pem")
   file_permission = "0400" # Only read permission required bs SS
 }
 
