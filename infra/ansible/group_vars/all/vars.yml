@@ -1,0 +1,4 @@
+alb_dns: "project-1-alb-alex-1834396099.us-east-1.elb.amazonaws.com"
+vote_image: "akemloh/vote:latest"
+result_image: "akemloh/result:latest"
+worker_image: "akemloh/worker:latest"
