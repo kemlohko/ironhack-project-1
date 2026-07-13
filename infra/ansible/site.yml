@@ -32,7 +32,7 @@
         state: started
         restart_policy: always
         published_ports:
-          - "{{ vote_port }}: {{ http_port }}"
+          - "{{ vote_port }}:{{ http_port }}"
         env:
           REDIS_HOST: "{{ redis_host }}"
           REDIS_PORT: "{{ redis_port | string }}"
@@ -44,7 +44,7 @@
         state: started
         restart_policy: always
         published_ports:
-          - "{{ result_port }}: {{ http_port }}"
+          - "{{ result_port }}:{{ http_port }}"
         env:
           PG_HOST: "{{ postgres_host }}"
           PG_PORT: "{{ postgres_port | string }}"
