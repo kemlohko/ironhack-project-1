@@ -52,11 +52,19 @@ resource "aws_security_group" "web_sg" {
   }
 }
 
-resource "aws_vpc_security_group_ingress_rule" "allow_http_from_alb" {
+resource "aws_vpc_security_group_ingress_rule" "allow_vote_from_alb" {
   security_group_id            = aws_security_group.web_sg.id
   referenced_security_group_id = aws_security_group.alb_sg.id # This allow http ingress just from the alb
-  from_port                    = var.http_port
-  to_port                      = var.http_port
+  from_port                    = var.vote_port
+  to_port                      = var.vote_port
+  ip_protocol                  = var.ingress_protocol
+}
+
+resource "aws_vpc_security_group_ingress_rule" "allow_result_from_alb" {
+  security_group_id            = aws_security_group.web_sg.id
+  referenced_security_group_id = aws_security_group.alb_sg.id # This allow http ingress just from the alb
+  from_port                    = var.result_port
+  to_port                      = var.result_port
   ip_protocol                  = var.ingress_protocol
 }
 

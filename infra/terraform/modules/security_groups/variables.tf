@@ -75,3 +75,13 @@ variable "db_sg_description" {
   type    = string
   default = "Database instances: postgres from web + server SGs"
 }
+
+variable "vote_port" {
+  description = "Port running the vote container"
+  type = number
+}
+
+variable "result_port" {
+  description = "Port running the result container"
+  type = number
+}

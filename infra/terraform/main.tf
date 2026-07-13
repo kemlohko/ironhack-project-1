@@ -54,6 +54,8 @@ module "security" {
   name              = var.name
   allowed_cidr_ipv4 = var.allowed_cidr_ipv4
   vpc_id            = module.main_vpc.vpc_id
+  vote_port = var.vote_port
+  result_port = var.result_port
 }
 
 # -------------------------------------------------------------------
