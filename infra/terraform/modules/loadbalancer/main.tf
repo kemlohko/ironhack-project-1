@@ -94,8 +94,7 @@ resource "aws_lb_listener" "http" {
     port = var.http_port
     protocol = var.target_group_protocol
 
-    # No rule matches -> fall through to this. A 404 is more honest than
-    # silently picking one app as the default.
+    # No rule matches -> fall through to this
   default_action {
     type = "fixed-response"
 
@@ -117,8 +116,8 @@ resource "aws_lb_listener_rule" "vote" {
   }
 
   condition {
-    path_pattern {
-      values = [ "/vote", "/vote/*" ]
+    host_header {
+      values = [ "vote.alex.ironlabs.online" ]
     }
   }
 }
@@ -133,8 +132,8 @@ resource "aws_lb_listener_rule" "result" {
   }
 
   condition {
-    path_pattern {
-      values = [ "/result", "/result/*" ]
+    host_header {
+      values = [ "result.alex.ironlabs.online" ]
     }
   }
 }
