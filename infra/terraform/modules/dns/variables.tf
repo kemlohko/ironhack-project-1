@@ -24,6 +24,17 @@ variable "ttl" {
   default = 60
 }
 
-variable "hosted_zone" {
+variable "hosted_zone" { type = string }
+
+variable "vpc_id" { type = string }
+
+variable "domain_name" {
   type    = string
+  default = "internal.project1.alex"
 }
+
+variable "db_primary_instance_id" { type = string }
+
+variable "db_primary_ip" { type = string }
+
+variable "db_secondary_ip" { type = string }

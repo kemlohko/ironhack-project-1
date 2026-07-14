@@ -49,13 +49,14 @@ module "subnets_us-east-1b" {
 # -------------------------------------------------------------------
 
 module "security" {
-  source            = "./modules/security_groups"
-  my_ip_cidr        = local.my_ip_cidr
-  name              = var.name
-  allowed_cidr_ipv4 = var.allowed_cidr_ipv4
-  vpc_id            = module.main_vpc.vpc_id
-  vote_port = var.vote_port
-  result_port = var.result_port
+  source               = "./modules/security_groups"
+  my_ip_cidr           = local.my_ip_cidr
+  name                 = var.name
+  allowed_cidr_ipv4    = var.allowed_cidr_ipv4
+  vpc_id               = module.main_vpc.vpc_id
+  vote_port            = var.vote_port
+  result_port          = var.result_port
+  subnet_1b_cidr_block = var.private_subnet_1b_cidr_block
 }
 
 # -------------------------------------------------------------------
@@ -118,12 +119,15 @@ module "alb_web" {
 # -------------------------------------------------------------------
 
 module "dns" {
-  source = "./modules/dns"
-  name = var.name
-  hosted_zone_id = var.hosted_zone_id
-  hosted_zone = var.hosted_zone
-  alb_dns_name = module.alb_web.alb_dns_name
-  
+  source                 = "./modules/dns"
+  name                   = var.name
+  vpc_id                 = module.main_vpc.vpc_id
+  hosted_zone_id         = var.hosted_zone_id
+  hosted_zone            = var.hosted_zone
+  alb_dns_name           = module.alb_web.alb_dns_name
+  db_primary_instance_id = module.instances_1a.db_instance_id
+  db_primary_ip          = module.instances_1a.db_private_ip
+  db_secondary_ip        = module.instances_1b.db_private_ip
 }
 
 # ---------------------------------------------------------------------------
@@ -164,6 +168,8 @@ resource "local_file" "ansible_inventory" {
 
     db_1a_ip = module.instances_1a.db_private_ip
     db_1b_ip = module.instances_1b.db_private_ip
+
+    db_write_host = module.dns.db_write_endpoint
 
     ssh_user = "ubuntu"
 
