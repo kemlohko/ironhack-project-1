@@ -1,0 +1,23 @@
+---
+- name: Clean servers
+  hosts: app_servers
+  become: true
+
+  tasks:
+    - name: Stop worker container
+      community.docker.docker_container:
+        name: worker
+        state: stopped
+      ignore_errors: true
+
+    - name: Remove worker container
+      community.docker.docker_container:
+        name: worker
+        state: absent
+      ignore_errors: true
+
+    - name: Remove worker image
+      community.docker.docker_image:
+        name: akemloh/worker
+        state: absent
+        force_absent: true

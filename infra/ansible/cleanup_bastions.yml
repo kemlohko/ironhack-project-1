@@ -1,0 +1,42 @@
+---
+- name: Clean up bastion
+  hosts: bastion
+  become: true
+
+  tasks:
+    - name: Stop vote container
+      community.docker.docker_container:
+        name: vote
+        state: stopped
+      ignore_errors: true
+
+    - name: Remove vote container
+      community.docker.docker_container:
+        name: vote
+        state: absent
+      ignore_errors: true
+
+    - name: Remove vote image
+      community.docker.docker_image:
+        name: akemloh/vote
+        state: absent
+        force_absent: true
+
+# -------------Result-------------------------------
+    - name: Stop result container
+      community.docker.docker_container:
+        name: result
+        state: stopped
+      ignore_errors: true
+
+    - name: Remove result container
+      community.docker.docker_container:
+        name: result
+        state: absent
+      ignore_errors: true
+
+    - name: Remove result image
+      community.docker.docker_image:
+        name: akemloh/result
+        state: absent
+        force_absent: true
