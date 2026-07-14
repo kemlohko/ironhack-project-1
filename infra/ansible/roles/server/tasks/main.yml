@@ -27,7 +27,7 @@
 
 - name: Wait for PostgreSQL
   ansible.builtin.wait_for:
-    host: "{{ postgres_host }}"
+    host: "{{ postgres_write_host }}"
     port: "{{ postgres_port }}"
     timeout: 120
 
@@ -42,9 +42,9 @@
     env:
       REDIS_HOST: redis
       REDIS_PORT: "{{ redis_port | string }}"
-      DB_HOST: "{{ postgres_host }}"
+      DB_HOST: "{{ postgres_write_host }}"
       DB_PORT: "{{ postgres_port | string }}"
     # Default values defined in the image already
     # DB_USERNAME: "{{ postgres_username }}" 
     # DB_PASSWORD: "{{ postgres_password }}"
-    # DB_NAME: "{{postgress_name}}"
+    # DB_NAME: "{{postgres_name}}"

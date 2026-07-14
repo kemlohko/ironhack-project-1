@@ -31,7 +31,7 @@
     
     - name: Wait for PostgreSQL
       ansible.builtin.wait_for:
-        host: "{{ postgres_host }}"
+        host: "{{ postgres_read_host }}"
         port: "{{ postgres_port }}"
         timeout: 120
 
@@ -56,6 +56,6 @@
         published_ports:
           - "{{ result_port }}:{{ http_port }}"
         env:
-          PG_HOST: "{{ postgres_host }}"
+          PG_HOST: "{{ postgres_read_host }}"
           PG_PORT: "{{ postgres_port | string }}"
 
