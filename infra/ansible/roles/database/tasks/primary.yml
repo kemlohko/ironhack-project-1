@@ -1,30 +1,89 @@
 ---
-- name: Listen on all interfaces
-  lineinfile: { path: "{{ postgres_conf_dir }}/postgresql.conf", regexp: '^#?listen_addresses', line: "listen_addresses = '*'" }
+- name: Run primary postgres container
+  community.docker.docker_container:
+    name: "{{ postgres_container_name }}"
+    image: "{{ postgres_image }}"
+    state: started
+    pull: missing
+    recreate: true
+    restart_policy: always
 
-- name: Allow replication from the secondary
-  lineinfile: { path: "{{ postgres_conf_dir }}/pg_hba.conf", line: "host replication {{ replication_user }} {{ hostvars['db_1b']['ansible_host'] }}/32 md5" }
+    published_ports: 
+      - "{{ postgres_port }}:{{ postgres_port }}"
 
-- name: Restart to apply config
-  service: { name: postgresql, state: restarted }
+    volumes:
+      - "{{ postgres_data_dir }}:/var/lib/postgresql/data" # Bind mount
+      
+    env:
+      POSTGRES_USER: "{{ postgres_username }}"
+      POSTGRES_PASSWORD: "{{ postgres_password }}"
+      POSTGRES_DB: "{{ postgres_name }}"
 
-- name: Create replication role
-  become_user: postgres
-  community.postgresql.postgresql_user: { name: "{{ replication_user }}", password: "{{ replication_password }}", role_attr_flags: REPLICATION,LOGIN }
+    healthcheck:
+      test: 
+        - CMD-SHELL
+        - "pg_isready -U {{ postgres_username }} -d {{ postgres_name }}"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+    command: >
+      postgres
+      -c wal_level=replica
+      -c max_wal_senders=1
+      -c max_replication_slots=10
+      -c hot_standby=on
+      -c listen_addresses='*'
+
+- name: Wait for postgres to accept connections
+  community.docker.docker_container_exec:
+    container: "{{ postgres_container_name }}"
+    command: pg_isready -U {{ postgres_username }} -d {{ postgres_name }}
+  register: pg_ready
+  until: pg_ready.rc == 0
+  retries: 10
+  delay: 3
+
+- name: Allow the secondary to connect for replication
+  community.docker.docker_container_exec:
+    container: "{{ postgres_container_name }}"
+    command: > 
+      bash -c "grep -q '{{ hostvars['db_1b']['ansible_host'] }}' /var/lib/postgresql/data/pg_hba.conf ||
+      echo 'host replication {{ replication_user }} {{ hostvars['db_1b']['ansible_host'] }}/32 md5' >> /var/lib/postgresql/data/pg_hba.conf"
+
+- name: Reload config to pick up pg_hba.conf change
+  community.docker.docker_container_exec:
+    container: "{{ postgres_container_name }}"
+    command: psql -U {{ postgres_username }} -c "SELECT pg_reload_conf();"
+
+- name: Create replication role if it does not exist
+  community.docker.docker_container_exec:
+    container: "{{ postgres_container_name }}"
+    command: >
+      psql -U {{ postgres_username }} -d {{ postgres_name }} -c "
+      DO \$\$
+      BEGIN
+        IF NOT EXISTS (
+          SELECT FROM pg_roles
+          WHERE rolname = '{{ replication_user }}'
+        ) THEN
+          CREATE ROLE {{ replication_user }}
+          WITH REPLICATION LOGIN
+          PASSWORD '{{ replication_password }}';
+        END IF;
+      END
+      \$\$;"
 
 - name: Create physical replication slot
-  become_user: postgres
-  community.postgresql.postgresql_query:
-    db: postgres
-    query: "SELECT pg_create_physical_replication_slot('{{ replication_slot_name }}') WHERE NOT EXISTS (SELECT 1 FROM pg_replication_slots WHERE slot_name = '{{ replication_slot_name }}')"
-
-- name: Create application database
-  become_user: postgres
-  community.postgresql.postgresql_db: { name: "{{ app_db_name }}" }
-
-- name: Create application db user
-  become_user: postgres
-  community.postgresql.postgresql_user: { name: "{{ postgres_username }}", password: "{{ postgres_password }}", db: "{{ app_db_name }}", priv: ALL }
-
-- name: Allow app user to connect from within the VPC
-  lineinfile: { path: "{{ postgres_conf_dir }}/pg_hba.conf", line: "host {{ app_db_name }} {{ postgres_username }} 10.1.0.0/16 md5" }
+  community.docker.docker_container_exec:
+    container: "{{ postgres_container_name }}"
+    command: >
+      psql -U {{ postgres_username }} -c
+      "SELECT pg_create_physical_replication_slot('{{ replication_slot_name }}')
+      WHERE NOT EXISTS (
+        SELECT 1 
+        FROM pg_replication_slots 
+        WHERE slot_name = '{{ replication_slot_name }}'
+      );"
+    

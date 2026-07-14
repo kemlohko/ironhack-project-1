@@ -1,18 +1,60 @@
 ---
-- name: Wipe existing data directory
-  file: { path: "{{ postgres_data_dir }}", state: absent }
+- name: Check if data directory already has base backup
+  ansible.builtin.stat:
+    path: "{{ postgres_data_dir }}/PG_VERSION"
+  register: pg_version_file
 
-- name: Recreate empty data directory
-  file: { path: "{{ postgres_data_dir }}", state: directory, owner: postgres, group: postgres, mode: "0700" }
+- name: Wait for primary PostgreSQL
+  ansible.builtin.wait_for:
+    host: "{{ hostvars['db_1a']['ansible_host'] }}"
+    port: "{{ postgres_port }}"
+    timeout: 120
 
-- name: Clone from primary via pg_basebackup
-  become_user: postgres
-  command: >
-    pg_basebackup -h {{ hostvars['db_1a']['ansible_host'] }}
-    -D {{ postgres_data_dir }} -U {{ replication_user }}
-    -P -R -X stream -C -S {{ replication_slot_name }}
-  environment:
-    PGPASSWORD: "{{ replication_password }}"
+- name: Clone from primary via pg_basebackup (run as postgres UID, not root)
+  community.docker.docker_container:
+    name: postgres_basebackup
+    image: "{{ postgres_image }}"
+    state: started
+    detach: false
+    cleanup: true
+    user: "{{ postgres_uid }}:{{ postgres_uid }}"
+    entrypoint: ""
+    volumes:
+      - "{{ postgres_data_dir }}:/var/lib/postgresql/data"
+    env:
+     PGPASSWORD: "{{ replication_password }}"
 
-- name: Start postgres on secondary
-  service: { name: postgresql, state: started }
+    command: >
+      pg_basebackup
+      -h {{ hostvars['db_1a']['ansible_host'] }}
+      -D /var/lib/postgresql/data
+      -U {{ replication_user }}
+      -P
+      -R
+      -X stream
+      -S {{ replication_slot_name }}
+  when: not pg_version_file.stat.exists
+
+- name: Run standby postgres container
+  community.docker.docker_container:
+    name: "{{ postgres_container_name }}"
+    image: "{{ postgres_image }}"
+    state: started
+    pull: missing
+    recreate: true
+    restart_policy: always
+
+    published_ports:
+      - "{{ postgres_port }}:{{ postgres_port }}"
+
+    volumes:
+      - "{{ postgres_data_dir }}:/var/lib/postgresql/data"
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "pg_isready -U {{ postgres_username }}"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
