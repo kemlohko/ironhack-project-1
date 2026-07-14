@@ -1,7 +1,17 @@
 ---
-- name: Configure database
-  hosts: databases
+- name: Configure postgres primary
+  hosts: db_1a
   become: true
+  vars:
+    postgres_role: primary
+  roles:
+    - database
+
+- name: Configure postgres secondary
+  hosts: db_1b
+  become: true
+  vars:
+    postgres_role: secondary
   roles:
     - database
 
