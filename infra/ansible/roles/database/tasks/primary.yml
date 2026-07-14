@@ -31,7 +31,7 @@
     command: >
       postgres
       -c wal_level=replica
-      -c max_wal_senders=1
+      -c max_wal_senders=10
       -c max_replication_slots=10
       -c hot_standby=on
       -c listen_addresses='*'
@@ -57,23 +57,24 @@
     container: "{{ postgres_container_name }}"
     command: psql -U {{ postgres_username }} -c "SELECT pg_reload_conf();"
 
-- name: Create replication role if it does not exist
+- name: Check if replication role exists
   community.docker.docker_container_exec:
     container: "{{ postgres_container_name }}"
     command: >
-      psql -U {{ postgres_username }} -d {{ postgres_name }} -c "
-      DO \$\$
-      BEGIN
-        IF NOT EXISTS (
-          SELECT FROM pg_roles
-          WHERE rolname = '{{ replication_user }}'
-        ) THEN
-          CREATE ROLE {{ replication_user }}
-          WITH REPLICATION LOGIN
-          PASSWORD '{{ replication_password }}';
-        END IF;
-      END
-      \$\$;"
+      psql -U {{ postgres_username }} -tAc
+      "SELECT 1 FROM pg_roles WHERE rolname='{{ replication_user }}';"
+  register: replication_role
+  changed_when: false
+
+- name: Create replication role
+  community.docker.docker_container_exec:
+    container: "{{ postgres_container_name }}"
+    command: >
+      psql -U {{ postgres_username }} -c
+      "CREATE ROLE {{ replication_user }}
+      WITH REPLICATION LOGIN
+      PASSWORD '{{ replication_password }}';"
+  when: replication_role.stdout | trim != "1"
 
 - name: Create physical replication slot
   community.docker.docker_container_exec:
