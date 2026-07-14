@@ -85,3 +85,7 @@ variable "result_port" {
   description = "Port running the result container"
   type = number
 }
+
+variable "subnet_1b_cidr_block" {
+  type = string
+}

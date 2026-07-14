@@ -148,6 +148,15 @@ resource "aws_vpc_security_group_ingress_rule" "allow_traffic_from_server_to_db"
   ip_protocol                  = var.ingress_protocol
 }
 
+resource "aws_vpc_security_group_ingress_rule" "allow_traffic_from_secondary_db_to_primary_db" {
+  security_group_id = aws_security_group.db_sg.id
+  from_port = var.postgres_port
+  to_port = var.postgres_port
+  cidr_ipv4 = var.subnet_1b_cidr_block
+  ip_protocol = var.ingress_protocol
+  
+}
+
 resource "aws_vpc_security_group_ingress_rule" "allow_ssh_from_web_to_db" {
   security_group_id            = aws_security_group.db_sg.id
   referenced_security_group_id = aws_security_group.web_sg.id
